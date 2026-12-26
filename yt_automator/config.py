@@ -130,7 +130,12 @@ class Settings:
         return self.playlist_short if video_format == "short" else self.playlist_long
 
     def require(self, *names: str) -> None:
-        missing = [n.upper() for n in names if not getattr(self, n)]
+        missing = [
+    n.upper()
+    for n in names
+    if not getattr(self, n)
+    and not (n == "pexels_api_key" and self.draws_pictures)
+]
         if missing:
             raise ConfigError(f"Missing required settings: {', '.join(missing)}")
 
