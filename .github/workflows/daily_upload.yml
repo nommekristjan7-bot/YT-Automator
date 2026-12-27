@@ -2,9 +2,10 @@ name: Daily YouTube Automation Pipeline
 
 on:
   schedule:
-    # 12:17 UTC = 6:17 PM in Dhaka. GitHub delays scheduled runs, most of all at full hours.
-    # For an exact publishing time set the PUBLISH_TIME variable.
-    - cron: '17 12 * * *'
+    - cron: '30 11 * * *'
+      timezone: 'Europe/Tallinn'
+    - cron: '30 17 * * *'
+      timezone: 'Europe/Tallinn'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -108,7 +109,7 @@ jobs:
           YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS }}
           YOUTUBE_CATEGORY_ID: ${{ vars.YOUTUBE_CATEGORY_ID }}
           APPROVAL_MODE: ${{ vars.APPROVAL_MODE }}
-                    PUBLISH_TIME: ${{ github.event.schedule == '30 11 * * *' && '12:00' || github.event.schedule == '30 17 * * *' && '18:00' || vars.PUBLISH_TIME }}
+                    PUBLISH_TIME:  ${{ github.event.schedule == '30 11 * * *' && '12:00' || github.event.schedule == '30 17 * * *' && '18:00' || vars.PUBLISH_TIME }}
           PUBLISH_TIMEZONE: ${{ vars.PUBLISH_TIMEZONE }}
           DECLARE_SYNTHETIC_MEDIA: ${{ vars.DECLARE_SYNTHETIC_MEDIA }}
           CUSTOM_THUMBNAILS: ${{ vars.CUSTOM_THUMBNAILS }}
