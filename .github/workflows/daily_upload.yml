@@ -109,7 +109,8 @@ jobs:
           YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS }}
           YOUTUBE_CATEGORY_ID: ${{ vars.YOUTUBE_CATEGORY_ID }}
           APPROVAL_MODE: ${{ vars.APPROVAL_MODE }}
-                    PUBLISH_TIME:  ${{ github.event.schedule == '30 11 * * *' && '12:00' || github.event.schedule == '30 17 * * *' && '18:00' || vars.PUBLISH_TIME }}
+          PUBLISH_TIME: >-
+            ${{ github.event.schedule == '30 11 * * *' && '12:00' || github.event.schedule == '30 17 * * *' && '18:00' || vars.PUBLISH_TIME }}
           PUBLISH_TIMEZONE: ${{ vars.PUBLISH_TIMEZONE }}
           DECLARE_SYNTHETIC_MEDIA: ${{ vars.DECLARE_SYNTHETIC_MEDIA }}
           CUSTOM_THUMBNAILS: ${{ vars.CUSTOM_THUMBNAILS }}
