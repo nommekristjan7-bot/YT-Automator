@@ -2,9 +2,25 @@ name: Daily YouTube Automation Pipeline
 
 on:
   schedule:
-    - cron: '30 11 * * *'
+    - cron: '0 8 * * *'
       timezone: 'Europe/Tallinn'
-    - cron: '30 17 * * *'
+    - cron: '30 9 * * *'
+      timezone: 'Europe/Tallinn'
+    - cron: '0 11 * * *'
+      timezone: 'Europe/Tallinn'
+    - cron: '30 12 * * *'
+      timezone: 'Europe/Tallinn'
+    - cron: '0 14 * * *'
+      timezone: 'Europe/Tallinn'
+    - cron: '30 15 * * *'
+      timezone: 'Europe/Tallinn'
+    - cron: '0 17 * * *'
+      timezone: 'Europe/Tallinn'
+    - cron: '30 18 * * *'
+      timezone: 'Europe/Tallinn'
+    - cron: '0 20 * * *'
+      timezone: 'Europe/Tallinn'
+    - cron: '30 21 * * *'
       timezone: 'Europe/Tallinn'
   workflow_dispatch:
     inputs:
@@ -93,10 +109,10 @@ jobs:
           CHANNEL_NICHE: ${{ vars.CHANNEL_NICHE }}
           TOPIC_CATEGORIES: ${{ vars.TOPIC_CATEGORIES }}
           CONTENT_LANGUAGE: ${{ vars.CONTENT_LANGUAGE }}
-          CONTENT_MODE: ${{ (inputs.content_mode && inputs.content_mode != 'default') && inputs.content_mode || vars.CONTENT_MODE }}
+          CONTENT_MODE: ${{ (inputs.content_mode && inputs.content_mode != 'default') && inputs.content_mode || vars.CONTENT_MODE || 'mixed' }}
           FACT_CHECK: ${{ vars.FACT_CHECK }}
-          DAILY_SHORTS_COUNT: ${{ vars.DAILY_SHORTS_COUNT }}
-          DAILY_LONGFORM_COUNT: ${{ vars.DAILY_LONGFORM_COUNT }}
+          DAILY_SHORTS_COUNT: ${{ vars.DAILY_SHORTS_COUNT || '1' }}
+          DAILY_LONGFORM_COUNT: ${{ vars.DAILY_LONGFORM_COUNT || '0' }}
           VISUAL_MODE: ${{ (inputs.visual_mode && inputs.visual_mode != 'default') && inputs.visual_mode || vars.VISUAL_MODE }}
           VISUAL_STYLES: ${{ vars.VISUAL_STYLES }}
           GEMINI_WRITER_MODELS: ${{ vars.GEMINI_WRITER_MODELS }}
@@ -116,7 +132,7 @@ jobs:
           YOUTUBE_CATEGORY_ID: ${{ vars.YOUTUBE_CATEGORY_ID }}
           APPROVAL_MODE: ${{ vars.APPROVAL_MODE }}
           PUBLISH_TIME: >-
-            ${{ github.event.schedule == '30 11 * * *' && '12:00' || github.event.schedule == '30 17 * * *' && '18:00' || vars.PUBLISH_TIME }}
+            ${{ vars.PUBLISH_TIME }}
           PUBLISH_TIMEZONE: ${{ vars.PUBLISH_TIMEZONE }}
           DECLARE_SYNTHETIC_MEDIA: ${{ vars.DECLARE_SYNTHETIC_MEDIA }}
           CUSTOM_THUMBNAILS: ${{ vars.CUSTOM_THUMBNAILS }}
