@@ -20,6 +20,11 @@ on:
         description: Number of long videos (empty = default)
         type: string
         default: ''
+      content_mode:
+        description: Shorts content style (default = repository setting)
+        type: choice
+        options: [default, trending, viral_challenge, mixed]
+        default: default
       visual_mode:
         description: Pictures (both are free)
         type: choice
@@ -88,6 +93,7 @@ jobs:
           CHANNEL_NICHE: ${{ vars.CHANNEL_NICHE }}
           TOPIC_CATEGORIES: ${{ vars.TOPIC_CATEGORIES }}
           CONTENT_LANGUAGE: ${{ vars.CONTENT_LANGUAGE }}
+          CONTENT_MODE: ${{ (inputs.content_mode && inputs.content_mode != 'default') && inputs.content_mode || vars.CONTENT_MODE }}
           FACT_CHECK: ${{ vars.FACT_CHECK }}
           DAILY_SHORTS_COUNT: ${{ vars.DAILY_SHORTS_COUNT }}
           DAILY_LONGFORM_COUNT: ${{ vars.DAILY_LONGFORM_COUNT }}
