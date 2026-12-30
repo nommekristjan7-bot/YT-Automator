@@ -210,3 +210,27 @@ Bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+
+## Interactive challenge Shorts
+
+Set the repository variable `CONTENT_MODE` to `viral_challenge` (or choose it in the manual
+Actions workflow). These Shorts use a solid charcoal background, centered word-highlighted captions,
+and the same narration engine. No stock footage, AI pictures, music or separate visual API keys are
+needed for challenge-only runs. Long videos are unchanged.
+
+Modes:
+- `trending` (default): existing topic selection and rendering.
+- `viral_challenge`: original puzzles, choices and audience activities. 30–80 narration words,
+  with a target of roughly 15–35 seconds; the audio quality gate allows 10–40 seconds.
+- `mixed`: alternate between challenge and existing Shorts, using publication history across runs.
+
+Manual test: Actions → Daily YouTube Automation Pipeline → Run workflow; choose
+`content_mode: viral_challenge`, `dry_run: true`, `shorts: 1`, `longs: 0`. Download the run
+artifact to preview the MP4. No video is uploaded in dry-run mode.
+
+For scheduled challenge-only runs, set `CONTENT_MODE=viral_challenge`, `DAILY_SHORTS_COUNT=1`,
+`DAILY_LONGFORM_COUNT=0` in GitHub Settings → Secrets and variables → Actions → Variables.
+With the existing two scheduled runs, this produces two Shorts per day; the original publishing
+configuration and API credentials are unchanged. The generator does not promise deletion,
+countdown deadlines or outcomes that the workflow cannot fulfil.
