@@ -81,7 +81,9 @@ def cmd_run(settings: Settings, args: argparse.Namespace) -> int:
         return 0
     notes: list[str] = []
     try:
-        settings.require("gemini_api_key", "pexels_api_key")
+        settings.require("gemini_api_key")
+        if settings.content_mode != "viral_challenge" or longs:
+            settings.require("pexels_api_key")
         db = Database(settings.db_file)
         ai = AIClient(settings.gemini_api_key, settings.gemini_models, settings.gemini_writer_models)
         client = None
@@ -155,7 +157,9 @@ def cmd_report(settings: Settings, _: argparse.Namespace) -> int:
 def cmd_doctor(settings: Settings, _: argparse.Namespace) -> int:
     """Runs every check, so that one pass shows everything that needs attention."""
     def keys() -> str:
-        settings.require("gemini_api_key", "pexels_api_key")
+        settings.require("gemini_api_key")
+        if settings.content_mode != "viral_challenge" or settings.longs_count:
+            settings.require("pexels_api_key")
         return "set"
 
     def models() -> str:
@@ -166,6 +170,8 @@ def cmd_doctor(settings: Settings, _: argparse.Namespace) -> int:
         return ", ".join(dict.fromkeys(settings.gemini_models + settings.gemini_writer_models))
 
     def pictures() -> str:
+        if settings.content_mode == "viral_challenge" and not settings.longs_count:
+            return "solid background (no images or footage needed)"
         return "AI pictures (Cloudflare)" if settings.draws_pictures else "footage (no Cloudflare account set)"
 
     def font() -> str:

@@ -157,6 +157,18 @@ def build_video(clips: list[Clip], shots: list[Shot], size: tuple[int, int], voi
            "-b:a", "192k", "-t", f"{sum(plan) / FPS:.6f}", "-movflags", "+faststart", str(out.resolve()))
 
 
+def build_challenge_video(size: tuple[int, int], voice: Path, captions: Path, out: Path, duration: float) -> None:
+    """Single neutral background, burnt-in captions and voice only. No footage or music."""
+    width, height = size
+    seconds = round(duration * FPS) / FPS
+    ffmpeg("-f", "lavfi", "-i", f"color=c=0x181818:s={width}x{height}:r={FPS}",
+           "-i", str(voice.resolve()), "-map", "0:v:0", "-map", "1:a:0",
+           "-vf", f"subtitles=filename={captions.name}",
+           "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,apad",
+           *_ENCODER, "-c:a", "aac", "-b:a", "192k", "-t", f"{seconds:.6f}",
+           "-movflags", "+faststart", str(out.resolve()), cwd=captions.parent)
+
+
 def build_thumbnail(video: Path, text: str, font: str, out: Path, at: float) -> None:
     """A 1280x720 frame, darkened, with a few large words. YouTube accepts at most 2 MB."""
     size = (1280, 720)

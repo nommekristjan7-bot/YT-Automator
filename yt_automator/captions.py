@@ -43,15 +43,20 @@ def group_words(words: list[Word], per_caption: int, max_chars: int = 1000) -> l
     return groups
 
 
-def write_captions(words: list[Word], out: Path, size: tuple[int, int], font: str, per_caption: int) -> None:
+def write_captions(words: list[Word], out: Path, size: tuple[int, int], font: str, per_caption: int,
+                   *, centered: bool = False) -> None:
     width, height = size
     portrait = height > width
     show = (lambda t: ass_escape(t).upper()) if portrait else ass_escape
     font_size, margin = (106, 500) if portrait else (62, 84)
-    style = (f"Default,{font},{font_size},&H00FFFFFF,&H00000000,&H80000000,-1,1,5,2,2,"
+    alignment = 2
+    if centered:
+        # Keep the text clear of the Shorts controls and scale it with the frame.
+        font_size, margin, alignment = round(width * 0.075), 0, 5
+    style = (f"Default,{font},{font_size},&H00FFFFFF,&H00000000,&H80000000,-1,1,5,2,{alignment},"
              f"{width // 12},{width // 12},{margin},1")
     lines = []
-    groups = group_words(words, per_caption, _MAX_PORTRAIT_CHARS if portrait else 1000)
+    groups = group_words(words, per_caption, (18 if centered else _MAX_PORTRAIT_CHARS) if portrait else 1000)
     for number, group in enumerate(groups):
         limit = groups[number + 1][0].start if number + 1 < len(groups) else float("inf")
         for i, word in enumerate(group):

@@ -11,7 +11,7 @@ import os
 import re
 import tomllib
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -23,6 +23,8 @@ from yt_automator.errors import ConfigError
 BASE_DIR = Path(__file__).resolve().parent.parent
 PRIVACY_STATUSES = ("public", "private", "unlisted")
 VISUAL_MODES = ("auto", "ai", "footage")
+CONTENT_MODES = ("trending", "viral_challenge", "mixed")
+CHALLENGE_CATEGORY = "viral_challenge"
 
 DEFAULT_CATEGORIES = (
     "human body and health", "animal behaviour", "oceans and marine life", "space and astronomy",
@@ -55,6 +57,11 @@ FORMATS: dict[str, FormatSpec] = {
 }
 
 
+def challenge_spec() -> FormatSpec:
+    """Keep the original Shorts resolution but allow shorter spoken challenges."""
+    return replace(FORMATS["short"], min_words=30, max_words=80, min_seconds=10, max_seconds=40)
+
+
 @dataclass(frozen=True)
 class Settings:
     channel: str = "default"
@@ -71,6 +78,7 @@ class Settings:
     categories: tuple[str, ...] = DEFAULT_CATEGORIES
     language: str = "English"
     fact_check: bool = True
+    content_mode: str = "trending"
     shorts_count: int = 1
     longs_count: int = 1
 
@@ -140,6 +148,8 @@ class Settings:
             raise ConfigError(f"Missing required settings: {', '.join(missing)}")
 
     def validate(self) -> None:
+        if self.content_mode not in CONTENT_MODES:
+            raise ConfigError(f"CONTENT_MODE must be one of {', '.join(CONTENT_MODES)}")
         if self.privacy_status not in PRIVACY_STATUSES:
             raise ConfigError(f"YOUTUBE_PRIVACY_STATUS must be one of {', '.join(PRIVACY_STATUSES)}")
         if self.visual_mode not in VISUAL_MODES:
@@ -204,6 +214,7 @@ _ENV = {
     "TOPIC_CATEGORIES": ("categories", _list),
     "CONTENT_LANGUAGE": ("language", str),
     "FACT_CHECK": ("fact_check", _bool),
+    "CONTENT_MODE": ("content_mode", str),
     "DAILY_SHORTS_COUNT": ("shorts_count", int),
     "DAILY_LONGFORM_COUNT": ("longs_count", int),
     "VISUAL_MODE": ("visual_mode", str),

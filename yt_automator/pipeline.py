@@ -12,7 +12,7 @@ from googleapiclient.errors import HttpError
 
 from yt_automator import captions, quality, storyboard, topic_queue, tts, video_builder
 from yt_automator.ai_client import AIClient
-from yt_automator.config import FORMATS, Settings
+from yt_automator.config import CHALLENGE_CATEGORY, FORMATS, Settings, challenge_spec
 from yt_automator.database import Database
 from yt_automator.errors import AIError, NoUniqueTopicError, YouTubeAuthError
 from yt_automator.images import ImageClient
@@ -68,6 +68,20 @@ class Pipeline:
         self.scripts = ScriptGenerator(settings, ai)
         self.topics = TopicSelector(settings, db, ai, self.researcher.popular_subjects)
         self._tried: set[int] = set()
+        self._mixed_next: bool | None = None
+        self._dry_challenges: list[dict] = []
+
+    def _is_challenge(self, video_format: str, history: list[dict]) -> bool:
+        if video_format != "short":
+            return False
+        if self.settings.content_mode != "mixed":
+            return self.settings.content_mode == "viral_challenge"
+        if self._mixed_next is None:
+            last = next((h for h in history if h["video_format"] == "short"), None)
+            self._mixed_next = last is None or last["category"] != CHALLENGE_CATEGORY
+        choice = self._mixed_next
+        self._mixed_next = not choice
+        return choice
 
     def run(self, jobs: list[str]) -> list[JobResult]:
         ensure_ffmpeg()
@@ -103,7 +117,11 @@ class Pipeline:
         folder.mkdir(parents=True, exist_ok=True)
         history = self.db.history()
 
-        topic, script = self._write(entry, video_format, history, result)
+        challenge = self._is_challenge(video_format, history)
+        if challenge:
+            spec = challenge_spec()
+        logger.info("Content mode: %s", CHALLENGE_CATEGORY if challenge else "trending")
+        topic, script = self._write(entry, video_format, history, result, challenge=challenge)
         result.title = script.title
         logger.info("%s title: %s", run_id, script.title)
 
@@ -118,19 +136,22 @@ class Pipeline:
 
         caption_file = folder / "captions.ass"
         captions.write_captions(words, caption_file, spec.size, self.settings.caption_font,
-                                self.settings.caption_words)
-        shots = storyboard.plan_shots(words, duration, spec.shot_seconds)
-        # Dry runs are not recorded, so they pick any style instead of the next one.
-        style = len(history) if self.youtube else random.randrange(1000)  # noqa: S311
-        clips, assets = self._pictures(shots, spec, folder / "clips", style, script.title, result)
-        storyboard.add_motion(clips)
-
+                                self.settings.caption_words, centered=challenge)
         final = folder / f"{run_id}.mp4"
-        video_builder.build_video(
-            clips, shots, spec.size, voiceover, caption_file, final,
-            transition=self.settings.transition_seconds, workers=self.settings.render_workers,
-            sound_effects=self.settings.sound_effects, music=video_builder.pick_music(self.settings.music_dir),
-            music_volume_db=self.settings.music_volume_db)
+        if challenge:
+            clips, assets = [], []
+            video_builder.build_challenge_video(spec.size, voiceover, caption_file, final, duration)
+        else:
+            shots = storyboard.plan_shots(words, duration, spec.shot_seconds)
+            # Dry runs are not recorded, so they pick any style instead of the next one.
+            style = len(history) if self.youtube else random.randrange(1000)  # noqa: S311
+            clips, assets = self._pictures(shots, spec, folder / "clips", style, script.title, result)
+            storyboard.add_motion(clips)
+            video_builder.build_video(
+                clips, shots, spec.size, voiceover, caption_file, final,
+                transition=self.settings.transition_seconds, workers=self.settings.render_workers,
+                sound_effects=self.settings.sound_effects, music=video_builder.pick_music(self.settings.music_dir),
+                music_volume_db=self.settings.music_volume_db)
         quality.check_video(final, spec, duration)
         result.path = str(final)
         thumbnail = self._thumbnail(final, script, folder, duration, result) if video_format == "long" else None
@@ -138,6 +159,9 @@ class Pipeline:
 
         if not self.youtube:
             result.status = "rendered"
+            if challenge:
+                self._dry_challenges.insert(0, {"title": script.title, "script": script.text, "topic": topic.title,
+                                                "category": CHALLENGE_CATEGORY, "video_format": "short"})
             (folder / "description.txt").write_text(f"{script.title}\n\n{description}\n", encoding="utf-8")
             return
 
@@ -155,11 +179,14 @@ class Pipeline:
         self._after_upload(result, thumbnail)
 
     def _write(self, entry: dict | None, video_format: str, history: list[dict],
-               result: JobResult) -> tuple[Topic, Script]:
+               result: JobResult, *, challenge: bool = False) -> tuple[Topic, Script]:
         titles = [h["title"] for h in history]
         if entry and entry["entry_type"] == "script":
             script = self.scripts.describe(entry["content"])
-            return Topic(script.title), script
+            return Topic(script.title, CHALLENGE_CATEGORY if challenge else ""), script
+        if challenge:
+            script = self.scripts.write_challenge(self._dry_challenges + history, entry["content"] if entry else "")
+            return Topic(script.title, CHALLENGE_CATEGORY), script
         if entry:
             topic = Topic(entry["content"])
             if match := DuplicateIndex([h["topic"] for h in history]).match(topic.title):
